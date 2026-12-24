@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="#e8ecdf"/>
+  <g fill="none" stroke="#24593a" stroke-linecap="round" stroke-width="4">
+    <circle cx="30" cy="34" r="20"/>
+    <circle cx="30" cy="34" r="11"/>
+    <path d="m30 34 19-19m-8 0h8v8"/>
+  </g>
+  <circle cx="30" cy="34" r="3" fill="#b4532a"/>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #0a0e27; }
+      g { stroke: #a3e635; }
+      circle:last-child { fill: #ff4d6d; }
+    }
+  </style>
+</svg>

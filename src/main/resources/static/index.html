@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#e8ecdf">
+    <meta name="description" content="Review and export SonarQube issues to a detailed Excel workbook.">
+    <title>SonarQube Issue Exporter</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="mask-icon" href="/favicon.svg" color="#24593a">
+    <link rel="stylesheet" href="/styles.css">
+    <script defer src="/app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+    <div class="topbar">
+        <a class="brand" href="/" aria-label="SonarQube Issue Exporter home">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="11.5"></circle>
+                    <circle cx="16" cy="16" r="6.5"></circle>
+                    <path d="M16 16 25.5 8.5M21.5 8.5h4v4"></path>
+                </svg>
+            </span>
+            <span class="brand-copy">
+                <h1 class="brand-title">SonarQube Issue Exporter</h1>
+                <small>Issue review · Excel export</small>
+            </span>
+        </a>
+        <div class="header-actions">
+            <span class="local-badge" id="service-mode">Local · private</span>
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme">
+                <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="page-shell" id="main">
+    <section class="workspace" aria-label="SonarQube report workspace">
+        <form class="panel connection-panel" id="export-form">
+            <header class="panel-heading">
+                <div>
+                    <h2>Connect a project</h2>
+                    <p>Credentials are used only for this export session.</p>
+                </div>
+            </header>
+
+            <div class="field">
+                <label for="sonar-url">SonarQube URL <small>Server</small></label>
+                <input id="sonar-url" name="sonarUrl" type="url" placeholder="https://sonarqube.example.com" required>
+                <p class="field-hint" id="sonar-url-hint">The exporter connects from this machine, so local and private SonarQube servers are supported.</p>
+            </div>
+
+            <div class="field">
+                <label for="token">User token <small>Private</small></label>
+                <input id="token" name="token" type="password" autocomplete="off"
+                       placeholder="Paste a temporary SonarQube user token" required>
+                <p class="field-hint">Use a temporary token with permission to browse this project.</p>
+            </div>
+
+            <div class="privacy-note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"></path>
+                </svg>
+                <span>The token is used only for this export, sent to this service in the request body and forwarded to SonarQube as a Bearer header. It is not logged or stored.</span>
+            </div>
+
+            <div class="field">
+                <label for="project-key">Project key <small>Required</small></label>
+                <input id="project-key" name="projectKey" type="text" placeholder="e.g. my-project-key" required>
+            </div>
+
+            <div class="field">
+                <label for="project-name">Project name <small>Workbook title</small></label>
+                <input id="project-name" name="projectName" type="text" placeholder="e.g. My Project" required>
+            </div>
+
+            <button class="primary-button" id="analyze" type="submit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 12h15m-6-6 6 6-6 6"></path>
+                </svg>
+                <span>Load issue summary</span>
+            </button>
+        </form>
+
+        <section class="panel results-panel" aria-live="polite">
+            <header class="results-header">
+                <div class="results-heading">
+                    <h2>Issue overview</h2>
+                    <p>Counts from the current SonarQube analysis.</p>
+                </div>
+                <div class="total-pill" id="total-pill" hidden aria-label="Total issues">
+                    <strong id="total-value">0</strong>
+                    <span>Issues</span>
+                </div>
+            </header>
+
+            <div class="results-content">
+                <div class="state" id="state">
+                    <div class="state-inner">
+                        <div class="state-symbol" aria-hidden="true">↗</div>
+                        <strong>Ready for a project</strong>
+                        <p>Connect to SonarQube to see the issue distribution by severity and type.</p>
+                    </div>
+                </div>
+
+                <div id="summary" hidden>
+                    <div class="summary-meta">
+                        <span id="project-context"></span>
+                        <span>Page size · 500</span>
+                    </div>
+                    <div class="breakdown-grid">
+                        <section class="breakdown" aria-labelledby="severity-heading">
+                            <h3 id="severity-heading">By severity</h3>
+                            <div class="count-list" id="severity-counts"></div>
+                        </section>
+                        <section class="breakdown" aria-labelledby="type-heading">
+                            <h3 id="type-heading">By type</h3>
+                            <div class="count-list" id="type-counts"></div>
+                        </section>
+                    </div>
+                    <div class="summary-footer">
+                        <p class="summary-note" id="summary-note"></p>
+                        <button class="download-button" id="download" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 3v12m-5-5 5 5 5-5"></path>
+                                <path d="M5 17v3h14v-3"></path>
+                            </svg>
+                            <span>Download Excel workbook</span>
+                        </button>
+                    </div>
+                    <p class="download-status" id="download-status" role="status"></p>
+                </div>
+            </div>
+
+            <div class="alert" id="alert" role="alert" hidden></div>
+        </section>
+    </section>
+
+    <footer class="page-footer">
+        <span id="service-footer">Local report generation</span>
+        <span id="app-version" aria-label="Application version"></span>
+        <span>Excel includes project context, issue metadata, filters, and frozen headings.</span>
+    </footer>
+</main>
+</body>
+</html>

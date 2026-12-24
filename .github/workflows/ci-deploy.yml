@@ -1,0 +1,65 @@
+name: CI and Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-sonarqube-issue-exporter-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Test and package
+        run: mvn -B verify
+
+  deploy:
+    if: github.repository == 'vikasdubeyyy/sonarqube-issue-exporter' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deploy to OCI
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DEPLOY_HOST" || -z "$DEPLOY_SSH_KEY" || -z "$DEPLOY_KNOWN_HOSTS" ]]; then
+            echo "::notice::Deployment skipped; the deploy secrets are not set."
+            exit 0
+          fi
+          key_file="$RUNNER_TEMP/sonarqube-issue-exporter-ci"
+          hosts_file="$RUNNER_TEMP/known_hosts"
+          trap 'rm -f "$key_file" "$hosts_file"' EXIT
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$hosts_file"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$key_file"
+          chmod 600 "$key_file"
+          # The server's output is not printed: logs of a public repository are public.
+          if ! out=$(ssh -T -i "$key_file" \
+              -o IdentitiesOnly=yes \
+              -o BatchMode=yes \
+              -o ConnectTimeout=10 \
+              -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$hosts_file" \
+              -o HostKeyAlias=apps-arm \
+              "ubuntu@$DEPLOY_HOST" true 2>&1); then
+            echo "::error::Deploy failed. Run the deploy script on the server to see why."; exit 1
+          fi
+          echo "Deployed."
