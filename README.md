@@ -31,3 +31,7 @@ Run the tests with `mvn test`.
 ## Credits
 
 Thanks to [ThinkingStudio](https://github.com/ThinkingStudio) for the reference project.
+
+## Licence
+
+MIT, see [`LICENSE`](LICENSE).
