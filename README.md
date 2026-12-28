@@ -2,6 +2,8 @@
 
 Turn a SonarQube project's open issues into an Excel file, with totals by severity and type.
 
+![SonarQube Issue Exporter: the form for connecting a project, beside an empty issue overview](docs/screenshot.png)
+
 **Try it:** https://sonarqube.vikasdubey.com. It works with SonarQube servers that are reachable
 over public HTTPS. Use a temporary token, and only if you trust a hosted service with it.
 
