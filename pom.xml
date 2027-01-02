@@ -10,7 +10,7 @@
     </parent>
     <groupId>com.vikasdubey</groupId>
     <artifactId>sonarqube-issue-exporter</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0.1-SNAPSHOT</version>
     <name>SonarQube Issue Exporter</name>
     <description>Web application for summarizing and exporting SonarQube issues to Excel.</description>
     <properties>
